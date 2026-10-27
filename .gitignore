@@ -42,3 +42,6 @@ next-env.d.ts
 
 # full-size image/font originals (local backup only, never ship)
 /akcsingaraja-originals/
+
+.vercel
+.env*
