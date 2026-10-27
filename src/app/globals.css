@@ -1,0 +1,247 @@
+@import "tailwindcss";
+
+:root {
+  --header-h: 72px;
+  /* One spacing step for every gap, margin and section padding */
+  --space: 5px;
+  --ivory: #fbf7f1;
+  --sand: #f2e9dc;
+  --maroon: #8b1414;
+  --maroon-deep: #5c0d0d;
+  --gold: #c9a45c;
+  --ink: #253c4a;
+  --muted: #5f6b73;
+  --line: #e6dccd;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --header-h: 64px;
+  }
+}
+
+:root {
+  /* One screen below the sticky header */
+  --screen-h: calc(100svh - var(--header-h));
+}
+
+@theme inline {
+  --color-ivory: var(--ivory);
+  --color-sand: var(--sand);
+  --color-maroon: var(--maroon);
+  --color-maroon-deep: var(--maroon-deep);
+  --color-gold: var(--gold);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --font-display: var(--font-aniron), "Cinzel", Georgia, serif;
+  --font-serif: var(--font-merriweather), Georgia, serif;
+  --font-sans: var(--font-montserrat), system-ui, sans-serif;
+}
+
+html {
+  color-scheme: light;
+  scroll-padding-top: var(--header-h);
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  background: var(--ivory);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--maroon);
+  color: var(--ivory);
+}
+
+:focus-visible {
+  outline: 2px solid var(--maroon);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Fade-up on load, CSS only so content never waits for JavaScript */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: 1320px;
+    margin-inline: auto;
+    /* Page edge keeps 16px so text never sits against the screen edge */
+    padding-inline: 16px;
+  }
+
+  .section {
+    padding-block: var(--space);
+  }
+
+  /* Every section is exactly one screen below the header and centres its content.
+     Photos and maps inside take whatever height the text leaves (.fill).
+     Very short windows fall back to "at least one screen" so nothing can overlap;
+     [data-grow] opts out when the visitor asks for more (the full gallery). */
+  .screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--screen-h);
+  }
+  @media (min-height: 600px) {
+    .screen:not([data-grow]) {
+      height: var(--screen-h);
+    }
+
+    /* The last section shares its screen with the footer (--footer-h is measured
+       by FooterHeight). A minimum rather than a fixed height: where that leaves
+       too little room (short phones) it grows and pushes the footer down instead of overlapping it */
+    main > .screen:last-child:not([data-grow]) {
+      height: auto;
+      min-height: calc(var(--screen-h) - var(--footer-h, 0px));
+    }
+  }
+
+  /* A flexible box: grows into the free height, may shrink to nothing */
+  .fill {
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+
+  /* Phone-width card rows swipe sideways instead of stacking several screens tall */
+  .swipe {
+    display: flex;
+    gap: var(--space);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .swipe::-webkit-scrollbar {
+    display: none;
+  }
+  .swipe > * {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+
+  /* Sections share one background; a hairline marks where the next one starts */
+  main > section + section {
+    border-top: 1px solid var(--line);
+  }
+
+  .h2 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(2rem, 3.6vw, 3.25rem);
+    line-height: 1.1;
+    color: var(--maroon);
+    text-wrap: balance;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space);
+    min-height: 48px;
+    padding: 0 1.25rem;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    line-height: 1;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease,
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn-primary {
+    background: var(--maroon);
+    color: var(--ivory);
+  }
+  .btn-primary:hover {
+    background: var(--maroon-deep);
+  }
+  .btn-ghost {
+    border: 1px solid color-mix(in srgb, var(--maroon) 35%, transparent);
+    color: var(--maroon);
+  }
+  .btn-ghost:hover {
+    background: var(--maroon);
+    color: var(--ivory);
+    border-color: var(--maroon);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space);
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--maroon) 8%, transparent);
+    color: var(--maroon);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+
+  .tile {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--sand);
+  }
+
+  .img-zoom img {
+    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .img-zoom:hover img {
+    transform: scale(1.04);
+  }
+
+  /* Arrow nudges on hover without reflowing the line */
+  .nudge svg {
+    transition: transform 200ms ease;
+  }
+  .nudge:hover svg {
+    transform: translate(2px, -2px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Scroll-linked reveal where the browser supports it; elsewhere content is simply visible */
+    @supports (animation-timeline: view()) {
+      .reveal {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 35%;
+      }
+    }
+  }
+}

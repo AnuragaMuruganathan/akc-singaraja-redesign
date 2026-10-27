@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AKC Singaraja UI Audit</title>
+<style>
+:root{
+  --bg:#fbf8f3;--surface:#ffffff;--ink:#1f2d36;--muted:#5a6670;--line:#e4dbcd;
+  --accent:#8b1414;--crit:#b3261e;--high:#c25a00;--med:#8a6d00;--low:#3d6b8c;
+  --crit-bg:#fbe9e7;--high-bg:#fdf0e3;--med-bg:#faf4dc;--low-bg:#e8f1f7;--code:#f3eee6;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#16130f;--surface:#1f1b16;--ink:#ece6dc;--muted:#a59d91;--line:#3a332a;
+    --accent:#e07b6f;--crit:#ff8a80;--high:#ffb26b;--med:#e8cf6a;--low:#8fc3e8;
+    --crit-bg:#3a1714;--high-bg:#3a2612;--med-bg:#332c10;--low-bg:#132a3a;--code:#2a241d;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16130f;--surface:#1f1b16;--ink:#ece6dc;--muted:#a59d91;--line:#3a332a;
+  --accent:#e07b6f;--crit:#ff8a80;--high:#ffb26b;--med:#e8cf6a;--low:#8fc3e8;
+  --crit-bg:#3a1714;--high-bg:#3a2612;--med-bg:#332c10;--low-bg:#132a3a;--code:#2a241d;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 6px;color:var(--accent)}
+h2{font-size:1.35rem;margin:44px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:1.05rem;margin:26px 0 8px}
+p{margin:0 0 12px}
+.sub{color:var(--muted);margin-bottom:22px}
+code{font:0.86em/1.4 ui-monospace,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;font:0.85rem/1.5 ui-monospace,Consolas,monospace}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:1.5rem;line-height:1.1}
+.stat span{color:var(--muted);font-size:.85rem}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
+.box.warn{border-left:4px solid var(--crit)}
+.box.rule{border-left:4px solid var(--accent)}
+nav.toc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:18px 0}
+nav.toc ol{margin:6px 0 0;padding-left:20px;columns:2;column-gap:28px}
+@media (max-width:640px){nav.toc ol{columns:1}}
+a{color:var(--accent)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.filters button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tbl{width:100%;overflow-x:auto;margin:8px 0 6px}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:.9rem}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--code)}
+tr:last-child td{border-bottom:0}
+td.id{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+td.loc{min-width:150px}
+.sev{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.03em;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.sev.c{color:var(--crit);background:var(--crit-bg)}
+.sev.h{color:var(--high);background:var(--high-bg)}
+.sev.m{color:var(--med);background:var(--med-bg)}
+.sev.l{color:var(--low);background:var(--low-bg)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+ul.tight{margin:6px 0 12px;padding-left:20px}
+ul.tight li{margin:3px 0}
+@media (max-width:700px){
+  .tbl:has(tr[data-s]) thead{display:none}
+  .tbl:has(tr[data-s]) table,.tbl:has(tr[data-s]) tbody{display:block}
+  tr[data-s]{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:12px;border-bottom:1px solid var(--line)}
+  tr[data-s][hidden]{display:none}
+  tr[data-s] td{display:block;padding:0;border:0}
+  tr[data-s] td.loc,tr[data-s] td:nth-child(4),tr[data-s] td:nth-child(5){grid-column:1 / -1}
+  tr[data-s] td:nth-child(5)::before{content:"Fix: ";font-weight:700}
+  tr[data-s] td.loc{color:var(--muted)}
+}
+.foot{margin-top:48px;color:var(--muted);font-size:.85rem}
+.theme{float:right;font:inherit;font-size:.8rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 10px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+<button class="theme" type="button" id="theme">Toggle theme</button>
+<h1>AKC Singaraja: UI/UX and Performance Audit</h1>
+<p class="sub">Site: Next.js 16.4.3 redesign of akcsingaraja.org (folder <code>D:\AAA\akcsingaraja</code>). Audit date: 27 October 2026. This is an audit only: no project code or configuration was changed.</p>
+
+<div class="stats">
+  <div class="stat"><b>69</b><span>UI/UX findings</span></div>
+  <div class="stat"><b>3</b><span>Blockers before launch</span></div>
+  <div class="stat"><b>10.26 MB</b><span>Current <code>public/</code> image weight</span></div>
+  <div class="stat"><b>≈2.3 MB</b><span>Same images resized to WebP (measured)</span></div>
+  <div class="stat"><b>1.06 MB</b><span>Unused image files</span></div>
+</div>
+
+<div class="box rule">
+<p><strong>Status, 27 Oct 2026: fixes applied.</strong> All findings below were implemented except these, which need things only the centre can provide:</p>
+<ul class="tight">
+  <li>Blocker 1 (Aniron licence) and blocker 2 / K1 (phone numbers): still unconfirmed. Aniron is now used only for page and section titles and the logo.</li>
+  <li>C3, F1: no larger originals of the hero building or the founder portrait exist. Both are now shown at their own proportions, but the building photo is still soft on 2× screens.</li>
+  <li>D3: there is no healing-session photo, so Healing Service uses the closest meditation photo.</li>
+  <li>K3: the Google Maps embed stays (lazy-loaded, with the filter removed). A static map would need a Maps API key.</li>
+</ul>
+<p>Spacing decisions taken: 5px everywhere, except a 16px page margin. Text cards are flat (no box), so 5px padding works. Article paragraphs are 5px apart with 1.85 line-height. Originals of every replaced image and font are in <code>D:\AAA\akcsingaraja-originals</code>, outside the project.</p>
+</div>
+
+<nav class="toc" aria-label="Contents">
+<strong>Contents</strong>
+<ol>
+  <li><a href="#method">How this was audited</a></li>
+  <li><a href="#rules">Your rules and how they apply</a></li>
+  <li><a href="#blockers">Blockers before launch</a></li>
+  <li><a href="#top">Top 10 fixes by impact</a></li>
+  <li><a href="#findings">All findings by section</a></li>
+  <li><a href="#spacing">Spacing: every value above 5px</a></li>
+  <li><a href="#images">Image suitability</a></li>
+  <li><a href="#perf">Images and performance plan</a></li>
+  <li><a href="#config">Next.js config change (planned, not applied)</a></li>
+</ol>
+</nav>
+
+<h2 id="method">1. How this was audited</h2>
+<ul class="tight">
+  <li>Read every source file: <code>src/app/*</code>, all 16 components, <code>src/content/site.ts</code>, <code>globals.css</code> and <code>next.config.ts</code>.</li>
+  <li>Checked the code against Vercel's Web Interface Guidelines (accessibility, focus, motion, typography, images, performance, navigation, touch) and the ui-ux-pro-max rule set.</li>
+  <li>Rendered the live dev server with Playwright at 1440×900 (desktop), 1280×720 (common laptop) and 390×844 (phone), and captured every section plus the article page and mobile menu. The script also measured section heights, tap-target sizes, natural vs displayed image sizes, bytes transferred and console errors (there were none).</li>
+  <li>Measured all 42 files in <code>public/images</code>: dimensions, file size, whether any code references them, and duplicates. Then encoded each one to WebP in a scratch folder to get real size estimates.</li>
+  <li>Calculated WCAG contrast ratios for the colour pairs flagged below.</li>
+</ul>
+<p>Note: the Vercel MCP connector wasn't authorised in this session, so the "Vercel agent" checks here are Vercel's published Web Interface Guidelines, applied by hand to the code.</p>
+
+<h2 id="rules">2. Your rules and how they apply</h2>
+<div class="box rule">
+<p><strong>No play or pause buttons, and no numbers on slideshows or moving images.</strong> The site has no slideshow or auto-moving images today, so there's nothing to remove. Keep it that way: any lightbox or carousel added later (see G2) must have no play/pause control and no "3 / 12" counter. Two related items:</p>
+<ul class="tight">
+  <li>The mobile menu shows numbers 01–06 next to each link (<code>src/components/Header.tsx:147-149</code>). They aren't on a slideshow, but they're the same kind of decorative numbering, so they're listed for removal (finding B3).</li>
+  <li>The Video section shows a play icon on YouTube thumbnails (<code>Videos.tsx:59-61, 87</code>). That icon is what starts a video, not a slideshow control. This audit keeps it; tell me if you want it removed too.</li>
+</ul>
+<p><strong>Spacing no larger than 5px.</strong> Section 6 lists every spacing value above 5px with its file and line, and proposes 5px for each. Two kinds of spacing need your decision because 5px would put text almost touching an edge: the page side margin on phones, and the padding inside text cards. Both are marked "Decision needed".</p>
+<p><strong>No project configuration changes during the audit.</strong> Followed. <code>next.config.ts</code> is unchanged; the config change is written up in section 9 for the implementation step.</p>
+</div>
+
+<h2 id="blockers">3. Blockers before launch</h2>
+<div class="box warn">
+<ol style="margin:0;padding-left:20px">
+  <li><strong>Aniron font licence.</strong> The licence says "private use only, no commercial use". It's used for every heading, button and nav link. Either confirm a commercial licence or swap it (one change at <code>src/app/layout.tsx:11-18</code> and <code>globals.css:43</code>).</li>
+  <li><strong>Registration phone number unconfirmed.</strong> Every "Daftar" and WhatsApp button goes to "Sekretariat" 0812 3648 629 (<code>site.ts:25</code>, used in <code>Header.tsx:101,156</code> and <code>Programs.tsx:48</code>). The old site gave Ketut Suartika two different numbers (0819 3298 7839 and 0812 3648 629). If the number is wrong, no registration reaches anyone.</li>
+  <li><strong>Image weight and optimisation quota.</strong> If <code>images.unoptimized: true</code> is turned on before the images are resized, visitors download the raw originals: 8 gallery photos are 490–975 KB each and up to 1943 px wide. Resize first, then change the config (section 8).</li>
+</ol>
+</div>
+
+<h2 id="top">4. Top 10 fixes by impact</h2>
+<ol>
+  <li><strong>Stop forcing every section to exactly one screen tall</strong> (<code>globals.css:94-104</code>). This one rule causes most of the layout problems: large empty bands on tall screens (Video, Network, Founder, Contact) and hidden text on 720–820px-tall laptops (Programs).</li>
+  <li><strong>Use the Aniron font only for the page and section titles.</strong> Use Montserrat for nav, buttons, card titles, video titles, names and stats. In Aniron, "D" looks like "ð" ("ðaftar"), and headings of 4–5 lines are hard to read.</li>
+  <li><strong>Fix the news cards</strong>: use a fixed image ratio so dates and titles line up, use clean photos instead of text-heavy collages, and limit titles to 3 lines.</li>
+  <li><strong>Fix the active-nav highlight</strong>, which shows the wrong section after scrolling: "Kontak" stays highlighted on the hero, "Pendiri" during Video, "Galeri" during Network.</li>
+  <li><strong>Programs</strong>: rename "Program Meditasi" (the section also has yoga, study class and healing), stop hiding descriptions on laptops, and replace the cropped poster column with a link.</li>
+  <li><strong>Replace low-resolution photos that are shown larger than their size</strong>: the hero building, the founder portrait, the welcome photo and the program thumbnails.</li>
+  <li><strong>Apply the 5px spacing system</strong> (section 6).</li>
+  <li><strong>Resize, convert to WebP, and delete unused images</strong>: 10.26 MB down to about 2.3 MB.</li>
+  <li><strong>Make gallery photos tap-to-enlarge</strong> (no play/pause, no counter), and make it obvious that the filter row scrolls on phones.</li>
+  <li><strong>Fix the blurry logo</strong>: a 48px image is scaled up to 84px.</li>
+</ol>
+
+<h2 id="findings">5. All findings by section</h2>
+<p>Severity: <span class="sev c">Critical</span> breaks a task or blocks launch · <span class="sev h">High</span> clearly hurts use or trust · <span class="sev m">Medium</span> visible quality problem · <span class="sev l">Low</span> polish.</p>
+<div class="filters" role="group" aria-label="Filter by severity">
+  <button type="button" data-f="all" aria-pressed="true">All</button>
+  <button type="button" data-f="c" aria-pressed="false">Critical</button>
+  <button type="button" data-f="h" aria-pressed="false">High</button>
+  <button type="button" data-f="m" aria-pressed="false">Medium</button>
+  <button type="button" data-f="l" aria-pressed="false">Low</button>
+</div>
+
+<h3>A. Site-wide layout and typography</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Where</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr data-s="h"><td class="id">A1</td><td><span class="sev h">High</span></td><td class="loc"><code>globals.css:94-104</code></td><td>The <code>.screen</code> class forces every section to exactly 100svh minus the header on desktop. Short sections get empty bands about 150–200px tall above and below (Video, Network). Long sections get squeezed on 720px laptops, so Programs hides its text and the hero's quick-facts strip falls below the fold.</td><td>Let sections take their natural height. Use the 5px spacing token between blocks and remove the per-height media queries.</td></tr>
+<tr data-s="h"><td class="id">A2</td><td><span class="sev h">High</span></td><td class="loc"><code>globals.css:128</code> (.btn), <code>Header.tsx:81</code>, <code>News.tsx:39</code>, <code>Videos.tsx:91</code>, <code>Programs.tsx:44</code>, <code>Contact.tsx:31</code>, <code>Founder.tsx:38</code></td><td>Aniron, a decorative uncial font, is used for buttons, nav, card titles, names and numbers. "Daftar" reads as "ðaftar", "1,5 JT+" looks odd, and 4–5 line headlines become a block of letter shapes. Everything has the same voice, so there's no clear hierarchy.</td><td>Keep Aniron for the h1, h2 and logo only. Use Montserrat 600 for nav, buttons, card titles, video titles, contact names and stats.</td></tr>
+<tr data-s="m"><td class="id">A3</td><td><span class="sev m">Medium</span></td><td class="loc"><code>About.tsx:46</code>, <code>News.tsx:39</code>, <code>Programs.tsx:44</code></td><td>Aniron's tall ascenders collide at <code>leading-[1.25]</code>: in "Terdaftar PHDI" the two lines touch and overlap.</td><td>Fixed by A2. If Aniron stays, use line-height 1.35 or more.</td></tr>
+<tr data-s="m"><td class="id">A4</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Programs.tsx:45</code></td><td>Program subtitle is ink at 60% opacity on ivory, which measures 3.46:1, below the 4.5:1 minimum for small text. It's also 0.8rem italic.</td><td>Use full <code>--muted</code> (5.13:1) at 0.875rem or larger.</td></tr>
+<tr data-s="l"><td class="id">A5</td><td><span class="sev l">Low</span></td><td class="loc"><code>About.tsx:45</code>, <code>Network.tsx:23</code></td><td>Gold icons (#c9a45c) on ivory or white measure 2.2–2.35:1. They're decorative, so this isn't a hard failure, but they're barely visible.</td><td>Use maroon icons, or drop the icons.</td></tr>
+<tr data-s="m"><td class="id">A6</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Reveal.tsx:11-16</code> (used about 40 times)</td><td>Almost every block starts at <code>opacity:0</code> and fades in on scroll. Content is invisible until JavaScript runs and the block is scrolled into view, so the page feels slow, and screenshots, previews or a failed script show blank sections. <code>reducedMotion="user"</code> still keeps the opacity fade.</td><td>Keep at most one reveal per section (on the heading), or use a CSS-only fade that defaults to visible.</td></tr>
+<tr data-s="m"><td class="id">A7</td><td><span class="sev m">Medium</span></td><td class="loc">Whole page</td><td>Indonesian and English are mixed in the interface: "Subscribe Anand Ashram", "Inner Peace / Communal Love / Global Harmony", "Est. &amp; Serving", the English footer tagline, "Healing Service".</td><td>Choose Indonesian for the interface. Keep English only for proper names and the bilingual motto.</td></tr>
+<tr data-s="l"><td class="id">A8</td><td><span class="sev l">Low</span></td><td class="loc">Content</td><td>Brand names such as "Anand Krishna" and "AIM Yoga" can get mangled by browser auto-translate.</td><td>Add <code>translate="no"</code> to brand names (Vercel guideline).</td></tr>
+<tr data-s="l"><td class="id">A9</td><td><span class="sev l">Low</span></td><td class="loc"><code>layout.tsx</code> / <code>globals.css</code></td><td>The page doesn't declare <code>color-scheme</code>, so native controls and scrollbars may render dark in dark mode on a light page.</td><td>Add <code>color-scheme: light</code> to <code>html</code>.</td></tr>
+<tr data-s="l"><td class="id">A10</td><td><span class="sev l">Low</span></td><td class="loc">External links (about 20)</td><td><code>target="_blank"</code> links don't tell screen-reader users that they open a new tab.</td><td>Add visually hidden text "(tab baru)", or include it in the aria-label.</td></tr>
+<tr data-s="l"><td class="id">A11</td><td><span class="sev l">Low</span></td><td class="loc">Small text</td><td>Several labels are 0.70–0.75rem (gallery badges, stats labels, video meta, article dates) and some are uppercase with letter-spacing, which is hard to read on phones.</td><td>Use 0.8125rem or larger.</td></tr>
+</tbody></table></div>
+
+<h3>B. Header and navigation</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Where</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr data-s="h"><td class="id">B1</td><td><span class="sev h">High</span></td><td class="loc"><code>Header.tsx:18-33</code></td><td>The active-link highlight is wrong. The observer only sets a section, never clears it, and Hero, Video and Network aren't in the nav. So "Kontak" stays highlighted when you scroll back to the hero, "Pendiri" while Video is on screen, and "Galeri" while Network is on screen.</td><td>Observe every section and clear the highlight when a section that isn't in the nav is centred.</td></tr>
+<tr data-s="m"><td class="id">B2</td><td><span class="sev m">Medium</span></td><td class="loc"><code>site.ts:31-38</code></td><td>The page has 9 sections but the nav has 6 links. Video and Network can't be reached from the menu.</td><td>Merge Video into Berita, and Network into Tentang or the footer, or add the links.</td></tr>
+<tr data-s="l"><td class="id">B3</td><td><span class="sev l">Low</span></td><td class="loc"><code>Header.tsx:147-149</code></td><td>The mobile menu shows the numbers 01–06, which is against your no-numbers rule. They're also 2.16:1 contrast (ink at 40%).</td><td>Remove the numbers.</td></tr>
+<tr data-s="m"><td class="id">B4</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Header.tsx:121-166</code></td><td>When the mobile menu opens, focus doesn't move into it and isn't kept inside it, and the page behind isn't marked inert. Keyboard and screen-reader users can tab behind the menu.</td><td>Move focus to the first link, trap Tab inside the menu, set <code>inert</code> on <code>main</code> and the footer, and return focus to the toggle when it closes.</td></tr>
+<tr data-s="m"><td class="id">B5</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Logo.tsx:12-18</code></td><td>The logo is blurry. It requests a 48px image (<code>sizes="48px"</code>) and then <code>scale-[1.75]</code> stretches it to 84px; on a 2× screen that's about 3.5× upscaling. It's also a JPG with a white background, hidden with <code>mix-blend-multiply</code>.</td><td>Export the round emblem as a transparent WebP or PNG at 192px and drop the scale trick.</td></tr>
+<tr data-s="l"><td class="id">B6</td><td><span class="sev l">Low</span></td><td class="loc"><code>Logo.tsx:18</code></td><td><code>preload</code> is set on both the header and footer logo, so the footer copy is preloaded too.</td><td>Preload only the header instance.</td></tr>
+<tr data-s="l"><td class="id">B7</td><td><span class="sev l">Low</span></td><td class="loc"><code>Header.tsx:81</code></td><td>Desktop nav links are 33px tall, below the 44px touch target, which matters on touch laptops and tablets in landscape.</td><td>Make the link padding at least 44px tall.</td></tr>
+</tbody></table></div>
+
+<h3>C. Hero</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Where</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr data-s="m"><td class="id">C1</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Hero.tsx:29-33</code></td><td>The h1 "Anand Krishna Centre" repeats the logo text right above it. What the centre offers (meditation and yoga classes) sits in a small grey paragraph. On phones the name fills most of the first screen.</td><td>Make the h1 the offer, for example "Meditasi &amp; Yoga di Singaraja", with the centre name as a small line above it.</td></tr>
+<tr data-s="m"><td class="id">C2</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Hero.tsx:44-51</code></td><td>On phones the two CTA buttons stack at different widths, which looks unfinished.</td><td>Make both full width on phones, or place them side by side at equal widths.</td></tr>
+<tr data-s="m"><td class="id">C3</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Hero.tsx:61-69</code></td><td>The hero image (the largest image on the page) <code>centre.jpg</code> is only 940×496 but is shown about 640–700px wide, which needs about 1400px on 2× screens. It looks soft.</td><td>Get a larger original photo of the building, at least 1600px wide.</td></tr>
+<tr data-s="m"><td class="id">C4</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Hero.tsx:80-90</code>, <code>site.ts:93</code></td><td>"1991 · Est. &amp; Serving" suggests the Singaraja centre opened in 1991, but the site's own article says it opened on 10 February 2019. 1991 is the Anand Ashram founding year, and "1991 Berdiri" appears again in the Founder stats.</td><td>Use "Sejak 2019" for this centre, or label it "Anand Ashram sejak 1991".</td></tr>
+<tr data-s="l"><td class="id">C5</td><td><span class="sev l">Low</span></td><td class="loc"><code>Hero.tsx:71-79</code></td><td>The same yoga photo appears three times: the hero, the gallery (<code>yoga-6</code>), and <code>programs/yoga.jpg</code>, which is a crop of it.</td><td>Use a different photo in each place.</td></tr>
+<tr data-s="l"><td class="id">C6</td><td><span class="sev l">Low</span></td><td class="loc"><code>Hero.tsx:95-115</code></td><td>On a 1280×720 laptop the quick-facts strip is cut off at the bottom of the screen.</td><td>Fixed by A1.</td></tr>
+<tr data-s="l"><td class="id">C7</td><td><span class="sev l">Low</span></td><td class="loc"><code>Hero.tsx:109</code></td><td>Quick-facts values use <code>truncate</code>, so on narrow tablets the address and phone number get cut off with "…".</td><td>Let the value wrap to a second line.</td></tr>
+</tbody></table></div>
+
+<h3>D. Programs</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Where</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr data-s="h"><td class="id">D1</td><td><span class="sev h">High</span></td><td class="loc"><code>Programs.tsx:45-46</code></td><td>On laptops 820px tall or less (1280×720, 1366×768, the most common sizes) media queries hide the subtitle and description. The cards show only a title and "Daftar", so visitors can't tell what the class is.</td><td>Never hide content to fit a screen height. Fixed by A1.</td></tr>
+<tr data-s="h"><td class="id">D2</td><td><span class="sev h">High</span></td><td class="loc"><code>Programs.tsx:11</code></td><td>The heading says "Program Meditasi", but the section also lists AIM Yoga, Study Class &amp; Bhajan and Healing Service.</td><td>Rename it "Program &amp; Jadwal" or "Kelas Mingguan".</td></tr>
+<tr data-s="h"><td class="id">D3</td><td><span class="sev h">High</span></td><td class="loc"><code>Programs.tsx:30-38</code>, <code>site.ts:56-80</code></td><td>Thumbnails are 508×309 landscape photos cropped into tall narrow strips (183×314). People are cut in half, and the image is upscaled about 2× on retina screens. Healing Service uses a general meditation-hall photo (<code>gallery/meditasi-3</code>), not a healing session.</td><td>Use landscape thumbnails above the text, or square crops from larger originals, with a photo that matches each class.</td></tr>
+<tr data-s="m"><td class="id">D4</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Programs.tsx:60-79</code></td><td>The poster column repeats the same schedule as the cards. Its text is too small to read, it's cropped at the bottom, and the "Poster Jadwal" pill covers "Informasi &amp; Pendaftaran". This is the most crowded area on the page.</td><td>Remove the column and keep a plain "Unduh poster jadwal" text link.</td></tr>
+<tr data-s="m"><td class="id">D5</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Programs.tsx:40-43</code></td><td>On phones the time chip wraps onto two lines, leaving "WITA" alone on the second line.</td><td>Shorten it to "Senin · 19.00–20.30" with <code>whitespace-nowrap</code>, and put "WITA" once in the section intro.</td></tr>
+<tr data-s="m"><td class="id">D6</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Programs.tsx:44</code></td><td>"Meditasi Pemberdayaan Diri" wraps to 3 lines in Aniron while the other titles take 1–2, so the card contents don't line up.</td><td>Fixed by A2. Also limit titles to 2 lines.</td></tr>
+<tr data-s="l"><td class="id">D7</td><td><span class="sev l">Low</span></td><td class="loc"><code>Programs.tsx:14-21</code></td><td>The "Lihat poster jadwal" link on phones is 19px tall.</td><td>Make it at least 44px tall.</td></tr>
+<tr data-s="l"><td class="id">D8</td><td><span class="sev l">Low</span></td><td class="loc"><code>Programs.tsx:53</code></td><td>Each card's "Daftar" link animates its <code>gap</code> on hover, which causes layout recalculation.</td><td>Move the arrow with <code>transform</code> instead.</td></tr>
+</tbody></table></div>
+
+<h3>E. About (Tentang) and motto band</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Where</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr data-s="m"><td class="id">E1</td><td><span class="sev m">Medium</span></td><td class="loc"><code>About.tsx:35-51</code></td><td>The three fact cards at 1440px are about 220px wide with 0.85rem grey text over 3–4 lines, plus an icon and a two-line Aniron title. They feel crowded and are hard to scan.</td><td>Show them as one row of short statements without boxes, or as a single sentence.</td></tr>
+<tr data-s="m"><td class="id">E2</td><td><span class="sev m">Medium</span></td><td class="loc"><code>About.tsx:15-22</code></td><td><code>welcome.jpg</code> (588×507) is shown at 482×500, so it's upscaled on retina. It's another standing namaste group shot, close to the hero photo.</td><td>Use a different subject, such as the building interior or the community, from a larger original.</td></tr>
+<tr data-s="l"><td class="id">E3</td><td><span class="sev l">Low</span></td><td class="loc"><code>About.tsx:57-68</code></td><td>The motto band watermark loads the full 1280px, 115 KB <code>logo.jpg</code> as a CSS background at 7% opacity. It's cropped off the right edge, so it reads as a mistake.</td><td>Remove it, or use a small centred SVG.</td></tr>
+<tr data-s="l"><td class="id">E4</td><td><span class="sev l">Low</span></td><td class="loc"><code>About.tsx:29-31</code></td><td>"Satu Bumi, Satu Langit, Satu Kemanusiaan" appears here, again as the Network h2, and in English in the hero and footer: four times in total.</td><td>Use it once as a headline. Keep the English version only in the footer.</td></tr>
+</tbody></table></div>
+
+<h3>F. Founder (Pendiri)</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Where</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr data-s="m"><td class="id">F1</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Founder.tsx:13-20</code></td><td><code>founder.jpg</code> (585×529, landscape) is cropped to a 482×720 portrait. That's 1.4× upscaling on normal screens and about 2.7× on retina, so it's visibly soft. The microphone stand crosses the figure.</td><td>Use a larger portrait-orientation original, or show this one at its natural ratio and size.</td></tr>
+<tr data-s="l"><td class="id">F2</td><td><span class="sev l">Low</span></td><td class="loc"><code>Founder.tsx:34-42</code></td><td>In the stats list, each label is in a hidden <code>&lt;dt&gt;</code> and again in a visible <code>&lt;dd&gt;</code>, so screen readers read it twice.</td><td>Make the visible label the <code>&lt;dt&gt;</code>; put the value in the <code>&lt;dd&gt;</code>.</td></tr>
+<tr data-s="l"><td class="id">F3</td><td><span class="sev l">Low</span></td><td class="loc">Layout</td><td>At 1440×900 the text column sits centred against a 720px-tall photo, leaving about 110px of empty space above and below it.</td><td>Fixed by A1 and F1 (the image at its natural ratio).</td></tr>
+<tr data-s="l"><td class="id">F4</td><td><span class="sev l">Low</span></td><td class="loc"><code>Founder.tsx:55</code></td><td>"Baca Kisah Beliau" goes to an article about cancer recovery, which the label doesn't suggest.</td><td>Relabel it to match the article.</td></tr>
+</tbody></table></div>
+
+<h3>G. Video</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Where</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr data-s="h"><td class="id">G1</td><td><span class="sev h">High</span></td><td class="loc"><code>Videos.tsx:18</code></td><td>At 1440×900 there's about 150px of empty sand-coloured band above and below the content, caused by the forced full-screen height.</td><td>Fixed by A1.</td></tr>
+<tr data-s="m"><td class="id">G2</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Videos.tsx:9, 51-57</code></td><td>The main poster uses YouTube's <code>hqdefault</code> (480×360) shown at 769×432, so it's blurry. The play icon sits over the thumbnail's own title text ("What is Meditation?").</td><td>Use <code>maxresdefault.jpg</code> with <code>sddefault</code> as fallback. If the overlay stays, place it in a corner.</td></tr>
+<tr data-s="m"><td class="id">G3</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Videos.tsx:91</code></td><td>List titles are cut off after 2 lines in Aniron ("Sembuh dari Kanker, Insomnia &amp;…", "…Champ…").</td><td>Use the sans font and allow 3 lines.</td></tr>
+<tr data-s="l"><td class="id">G4</td><td><span class="sev l">Low</span></td><td class="loc"><code>Videos.tsx:94-96</code></td><td>The "SIAP DIPUTAR / ANAND ASHRAM" meta line is uppercase 0.72rem and adds little.</td><td>Remove it, or show the video length instead.</td></tr>
+<tr data-s="l"><td class="id">G5</td><td><span class="sev l">Low</span></td><td class="loc"><code>Videos.tsx:22-29</code></td><td>The "Subscribe Anand Ashram" link is English and only 28px tall.</td><td>Use "Kanal YouTube" with a 44px touch target.</td></tr>
+</tbody></table></div>
+
+<h3>H. News (Berita) and article page</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Where</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr data-s="h"><td class="id">H1</td><td><span class="sev h">High</span></td><td class="loc"><code>News.tsx:23-33</code></td><td>Card images are promotional collages with text banners baked in. Cropping cuts them mid-sentence ("Almighty by Serving Humanity an…"), and the category pill sits on top of the baked-in text.</td><td>Use one clean photo per article; keep the collage inside the article if wanted.</td></tr>
+<tr data-s="h"><td class="id">H2</td><td><span class="sev h">High</span></td><td class="loc"><code>News.tsx:23</code> (<code>lg:flex-1</code> image)</td><td>Cards don't line up. The image fills whatever space the title leaves, so a 5-line title gives a shorter image. Dates and titles sit at different heights across the four cards (card 2 is about 25px higher).</td><td>Give images a fixed <code>aspect-[4/3]</code>, limit titles to 3 lines, and pin "Baca" to the bottom.</td></tr>
+<tr data-s="m"><td class="id">H3</td><td><span class="sev m">Medium</span></td><td class="loc"><code>News.tsx:39</code></td><td>Titles run 4–5 lines of Aniron in a 290px column, so the cards feel crowded.</td><td>Fixed by A2 and H2.</td></tr>
+<tr data-s="m"><td class="id">H4</td><td><span class="sev m">Medium</span></td><td class="loc"><code>berita/[slug]/page.tsx:44</code></td><td>The article h1 is Aniron at up to 3.4rem and wraps to 5 lines at 1440px.</td><td>Use a smaller size, or the serif font, for article titles.</td></tr>
+<tr data-s="m"><td class="id">H5</td><td><span class="sev m">Medium</span></td><td class="loc"><code>berita/[slug]/page.tsx:49</code></td><td>The article header image is a collage with a caption strip and is preloaded as the main image. It's also a 4:3 crop of differently shaped originals.</td><td>Use a clean photo, or show the collage uncropped (<code>object-contain</code>) further down.</td></tr>
+<tr data-s="l"><td class="id">H6</td><td><span class="sev l">Low</span></td><td class="loc"><code>site.ts:115-148</code></td><td>The newest post is from February 2020, so the section signals an inactive centre.</td><td>Add recent activity, or label the section as an archive ("Arsip Kegiatan").</td></tr>
+<tr data-s="l"><td class="id">H7</td><td><span class="sev l">Low</span></td><td class="loc"><code>public/images</code></td><td><code>gallery/dharma-2.jpg</code> and <code>news/dharma-literature.jpg</code> are the same collage stored twice.</td><td>Keep one file.</td></tr>
+<tr data-s="l"><td class="id">H8</td><td><span class="sev l">Low</span></td><td class="loc"><code>News.tsx:31</code></td><td>The "Berita"/"Blog" category split adds noise; readers can't tell the difference.</td><td>Remove the category pill.</td></tr>
+</tbody></table></div>
+
+<h3>I. Gallery</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Where</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr data-s="m"><td class="id">I1</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Gallery.tsx:40</code></td><td>On phones the filter row scrolls sideways with no hint. "Study Class", "Kegiatan" and "+13 Foto" are off-screen, so many visitors won't find them.</td><td>Let the chips wrap onto two lines on phones, or fade the right edge to show the row continues.</td></tr>
+<tr data-s="m"><td class="id">I2</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Gallery.tsx:91-110</code></td><td>Photos can't be opened. Group shots in small tiles can't be seen properly.</td><td>Tap to open a simple full-size dialog with close and swipe or arrow keys. No play/pause and no "3 / 22" counter, per your rule.</td></tr>
+<tr data-s="m"><td class="id">I3</td><td><span class="sev m">Medium</span></td><td class="loc"><code>site.ts:156-175</code></td><td>Eight gallery items are collages with baked caption bars (opening-1, 2, 3, 4, 10, 12, 13 and dharma-2). Captions are cropped at the bottom of the tile, and opening-12 is a 5-photo collage inside one tile.</td><td>Replace them with single clean photos.</td></tr>
+<tr data-s="l"><td class="id">I4</td><td><span class="sev l">Low</span></td><td class="loc"><code>Gallery.tsx:107-109</code></td><td>Every tile carries a category badge, even when a filter already shows that category. It's visual clutter.</td><td>Remove the badges; the filter is enough.</td></tr>
+<tr data-s="l"><td class="id">I5</td><td><span class="sev l">Low</span></td><td class="loc"><code>study-2/3/4.jpg</code></td><td>These three are dim, wide shots with tiny people and half the frame empty floor. They're the weakest images on the site.</td><td>Crop them tight or drop them.</td></tr>
+<tr data-s="l"><td class="id">I6</td><td><span class="sev l">Low</span></td><td class="loc"><code>Gallery.tsx:80-114</code></td><td>Layout animation runs on up to 22 tiles every time the filter changes, which is heavy on low-end phones.</td><td>Use a simple opacity crossfade instead.</td></tr>
+</tbody></table></div>
+
+<h3>J. Network (Jejaring)</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Where</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr data-s="m"><td class="id">J1</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Network.tsx</code></td><td>The section is a list of 9 links with about 200px of empty space above and below at 1440×900. Links repeat elsewhere: Toko Buku appears 3 times on the page, the YouTube channels 3 times, and the Bhagavad Gita app twice within this section.</td><td>Merge it into the footer, or into a single row of 4–5 partner links.</td></tr>
+<tr data-s="m"><td class="id">J2</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Network.tsx:21-24</code></td><td>The link lists start at different heights because "Inner Peace" fits on one line and the other titles take two.</td><td>Give the title row a fixed minimum height, or use shorter titles.</td></tr>
+<tr data-s="m"><td class="id">J3</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Network.tsx:49-65</code></td><td>The Bhagavad Gita banner is an app advert with small baked-in text, cropped on the right ("Memahami A…"). It looks like a third-party ad.</td><td>Replace it with a plain text link.</td></tr>
+</tbody></table></div>
+
+<h3>K. Contact and footer</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Where</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr data-s="c"><td class="id">K1</td><td><span class="sev c">Critical</span></td><td class="loc"><code>site.ts:22-26</code></td><td>The phone numbers are unconfirmed (blocker 2). All registration CTAs depend on them.</td><td>Confirm them with the centre.</td></tr>
+<tr data-s="m"><td class="id">K2</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Contact.tsx:9-63</code></td><td>At 1440×900 the left column ends halfway down, leaving a large empty maroon area beside a tall map.</td><td>Fixed by A1. Size the map to the content (about 360px tall).</td></tr>
+<tr data-s="m"><td class="id">K3</td><td><span class="sev m">Medium</span></td><td class="loc"><code>Contact.tsx:67-73</code></td><td>The embedded Google Maps iframe is lazy-loaded but pulls in about 1–2 MB of map scripts on scroll. The grayscale and sepia filter also lowers street-label legibility.</td><td>Show a static map image with a "Buka di Google Maps" button, or remove the filter.</td></tr>
+<tr data-s="l"><td class="id">K4</td><td><span class="sev l">Low</span></td><td class="loc"><code>Contact.tsx:32-34</code></td><td>Each phone number is a 23px-tall link that does the same thing as the phone icon next to it, so there are two targets for one action.</td><td>Make the whole row the call link and keep the WhatsApp button separate.</td></tr>
+<tr data-s="l"><td class="id">K5</td><td><span class="sev l">Low</span></td><td class="loc"><code>Footer.tsx:8-9</code></td><td>The footer uses the same maroon as the Contact section, so the two blend together. The footer's top border is on <code>.shell</code> including its padding, so it runs about 48px wider than the content on each side.</td><td>Use a darker footer shade, or put the border on an inner element.</td></tr>
+<tr data-s="l"><td class="id">K6</td><td><span class="sev l">Low</span></td><td class="loc"><code>Footer.tsx:43</code></td><td>Copyright text is ivory at 55% on maroon-deep: 4.71:1. It passes, but only just.</td><td>Use 70% opacity.</td></tr>
+</tbody></table></div>
+
+<h3>L. Crowded areas (quick list)</h3>
+<ul class="tight">
+  <li><strong>Programs on laptops:</strong> four cards plus a text-heavy poster in one screen (D1, D4).</li>
+  <li><strong>News cards:</strong> collage images, overlapping pills, 5-line display-font titles (H1–H3).</li>
+  <li><strong>About fact cards:</strong> icon, two-line title and four lines of small grey text in about 220px (E1).</li>
+  <li><strong>Hero:</strong> a giant name, tagline, rule line, paragraph, two buttons, a three-image bento and a three-item strip, all in one screen (C1).</li>
+  <li><strong>Gallery:</strong> a badge on every tile, plus collage tiles (I3, I4).</li>
+  <li><strong>Network:</strong> nine links and an ad banner (J1, J3).</li>
+</ul>
+
+<h2 id="spacing">6. Spacing: every value above 5px</h2>
+<p>Your rule: no spacing larger than 5px. The proposal is one token, <code>--space: 5px</code> (Tailwind <code>gap-[5px]</code>, <code>p-[5px]</code>, <code>mt-[5px]</code>), used everywhere below. Rows marked "Decision needed" are where 5px puts text against an edge; my recommendation is given, but it's your call.</p>
+<div class="tbl"><table>
+<thead><tr><th>What</th><th>Where</th><th>Now</th><th>Proposed</th></tr></thead>
+<tbody>
+<tr><td>Section top and bottom padding</td><td><code>globals.css:24, 30</code> (<code>--pad-y</code>), <code>About.tsx:69</code> motto band</td><td class="num">28–64px; motto 24–56px</td><td>5px</td></tr>
+<tr><td>Gaps between cards and tiles</td><td><code>Programs.tsx:26</code>, <code>News.tsx:16</code>, <code>Gallery.tsx:82</code>, <code>Network.tsx:16</code>, <code>Videos.tsx:32</code>, <code>About.tsx:35</code>, <code>Hero.tsx:59</code>, <code>Contact.tsx:22</code></td><td class="num">12px; 16px from md</td><td>5px</td></tr>
+<tr><td>Gaps between columns</td><td><code>Hero.tsx:27</code>, <code>About.tsx:13</code>, <code>Founder.tsx:11</code>, <code>Contact.tsx:8</code>, <code>berita/[slug]/page.tsx:32, 54</code></td><td class="num">24–48px; 40px in article</td><td>5px</td></tr>
+<tr><td>Heading to content</td><td><code>mb-6</code> in <code>Programs.tsx:10</code>, <code>Videos.tsx:20</code>, <code>News.tsx:11</code>, <code>Gallery.tsx:38</code>, <code>Network.tsx:12</code></td><td class="num">24px</td><td>5px</td></tr>
+<tr><td>Stacked blocks inside a column</td><td><code>Hero.tsx:34-44</code> (mt-4 to mt-8), <code>About.tsx:29, 35</code>, <code>Founder.tsx:27, 34, 46, 54</code>, <code>Contact.tsx:12, 22, 58</code>, <code>Network.tsx:25</code></td><td class="num">16–32px</td><td>5px</td></tr>
+<tr><td>Inline gaps (icon and text, chip rows, button groups)</td><td><code>Hero.tsx:37, 44, 102</code>, <code>Logo.tsx:6</code>, <code>Header.tsx:69</code>, <code>Gallery.tsx:38</code>, <code>Programs.tsx:10</code>, <code>Videos.tsx:20, 78</code></td><td class="num">8–32px</td><td>5px</td></tr>
+<tr><td>Hero quick-facts row padding</td><td><code>Hero.tsx:102</code></td><td class="num">16px vertical, 24px side</td><td>5px</td></tr>
+<tr><td>Footer</td><td><code>Footer.tsx:9</code> (40px), <code>:10</code> (32px), <code>:18</code> (24px), <code>:43</code> (32px and 24px)</td><td class="num">24–40px</td><td>5px</td></tr>
+<tr><td>Header bar spacing</td><td><code>Header.tsx:69, 81</code></td><td class="num">12–24px; nav link 10–14px side</td><td>5px</td></tr>
+<tr><td><strong>Decision needed:</strong> page side margin</td><td><code>globals.css:83</code> (<code>.shell</code>)</td><td class="num">16–48px</td><td>5px would put text 5px from the phone edge, which is hard to read and clashes with rounded screen corners. <em>Recommend 16px on phones and 5px for everything else.</em></td></tr>
+<tr><td><strong>Decision needed:</strong> padding inside text cards</td><td><code>Programs.tsx:39</code>, <code>News.tsx:35</code>, <code>About.tsx:43</code>, <code>Network.tsx:20</code>, <code>Contact.tsx:28</code>, <code>Founder.tsx:36</code>, article sidebar <code>page.tsx:76</code></td><td class="num">12–24px</td><td>5px makes text touch the card border. <em>Recommend removing the card borders and backgrounds (flat text on the section colour); then 5px reads cleanly.</em></td></tr>
+<tr><td><strong>Decision needed:</strong> article paragraph spacing</td><td><code>berita/[slug]/page.tsx:58, 62</code></td><td class="num">20px between paragraphs; 40px before subheads</td><td>At 5px, paragraphs in long reading text run together. <em>Recommend 5px plus a slightly taller line-height (1.85).</em></td></tr>
+</tbody></table></div>
+
+<h2 id="images">7. Image suitability</h2>
+<div class="tbl"><table>
+<thead><tr><th>Image</th><th>Used in</th><th>Problem</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td><code>brand/centre.jpg</code> 940×496</td><td>Hero</td><td>Too small for its slot (C3)</td><td>Get a larger original</td></tr>
+<tr><td><code>brand/founder.jpg</code> 585×529</td><td>Founder</td><td>Landscape cropped to portrait, upscaled (F1)</td><td>Larger portrait, or natural ratio</td></tr>
+<tr><td><code>brand/welcome.jpg</code> 588×507</td><td>About</td><td>Upscaled; repeats the hero subject (E2)</td><td>Different photo</td></tr>
+<tr><td><code>brand/logo.jpg</code> 1280×1280</td><td>Logo, favicon, watermark</td><td>115 KB for a 48px logo; blurry because of the scale trick (B5)</td><td>192px transparent emblem plus a real favicon</td></tr>
+<tr><td><code>programs/*.jpg</code> 508×309</td><td>Program cards</td><td>Landscape cropped to tall strips (D3); <code>yoga.jpg</code> is a crop of <code>gallery/yoga-6</code></td><td>Re-crop from larger originals</td></tr>
+<tr><td><code>gallery/meditasi-3.jpg</code></td><td>Healing Service card and gallery</td><td>Doesn't show a healing session</td><td>Use a real healing-service photo</td></tr>
+<tr><td><code>programs/poster.jpg</code> 766×1533</td><td>Programs column</td><td>Text poster, unreadable at that size (D4)</td><td>Link only</td></tr>
+<tr><td><code>news/*.jpg</code> and <code>gallery/opening-*</code>, <code>dharma-2</code></td><td>News cards, gallery, article header</td><td>Collages with baked-in captions, cropped mid-text (H1, I3)</td><td>Clean single photos</td></tr>
+<tr><td><code>banners/bhagavad-gita.jpg</code></td><td>Network</td><td>Ad creative, cropped text (J3)</td><td>Text link</td></tr>
+<tr><td><code>gallery/study-2/3/4.jpg</code></td><td>Gallery</td><td>Dim, empty floor, tiny people (I5)</td><td>Crop tight or drop</td></tr>
+<tr><td><code>brand/ornament.png</code> 159×28</td><td>Hero 1991 tile</td><td>55 KB for a tiny flourish</td><td>2 KB WebP or inline SVG</td></tr>
+<tr><td>YouTube <code>hqdefault</code></td><td>Video player</td><td>480px source shown at 769px (G2)</td><td><code>maxresdefault</code></td></tr>
+</tbody></table></div>
+
+<h2 id="perf">8. Images and performance plan</h2>
+<h3>What's in <code>public/</code> today</h3>
+<ul class="tight">
+  <li><strong>10.26 MB</strong> across 42 files. This is what gets uploaded to Vercel with every deploy. <code>.next/</code>, <code>node_modules</code> and <code>*.tsbuildinfo</code> are already in <code>.gitignore</code>.</li>
+  <li><strong>6 unused files, 1.06 MB</strong>: <code>brand/books.png</code> (832 KB), <code>brand/books-bg.jpg</code>, <code>banners/global-harmony.jpg</code>, <code>banners/vegetarian.jpg</code>, <code>banners/youtube.jpg</code>, <code>news/humanis.jpg</code>.</li>
+  <li><strong>1 duplicate</strong>: <code>gallery/dharma-2.jpg</code> and <code>news/dharma-literature.jpg</code> (H7).</li>
+  <li><strong>8 oversized gallery originals</strong>, 490–975 KB each and 1049–1943 px wide, displayed at 604 CSS px at most: <code>meditasi-1-1</code>, <code>meditasi-2</code>, <code>meditasi-3</code>, <code>yoga-4</code>, <code>yoga-6</code>, <code>yoga-8</code>, <code>yoga-9</code>, <code>yoga-10</code>, <code>yoga-14</code>. Also <code>news/pohon-kelapa.jpg</code> (577 KB).</li>
+  <li><strong>Fonts:</strong> Aniron is shipped as two TTF files (265 KB, both preloaded). Merriweather loads 400 and 700 in both normal and italic, but only italic 400 is used (<code>layout.tsx:21-26</code>). Montserrat 700 is loaded but unused (<code>layout.tsx:32</code>).</li>
+</ul>
+
+<h3>Measured result of resizing to WebP (quality 72)</h3>
+<p>Each in-use image was resized to the largest size its slot needs (gallery 1280px on the long side, news 1200px, brand images at native size, logo 256px, poster 900px) and encoded to WebP in a scratch folder. Unused files and the duplicate were removed. <strong>Result: 10.26 MB → about 2.28 MB.</strong> Examples:</p>
+<div class="tbl"><table>
+<thead><tr><th>File</th><th>Now</th><th>WebP</th></tr></thead>
+<tbody>
+<tr><td><code>gallery/meditasi-2.jpg</code> 1673×1255</td><td class="num">975 KB</td><td class="num">79 KB (1280×960)</td></tr>
+<tr><td><code>gallery/meditasi-3.jpg</code></td><td class="num">815 KB</td><td class="num">112 KB</td></tr>
+<tr><td><code>gallery/yoga-14.jpg</code></td><td class="num">795 KB</td><td class="num">93 KB</td></tr>
+<tr><td><code>gallery/meditasi-1-1.jpg</code></td><td class="num">706 KB</td><td class="num">83 KB</td></tr>
+<tr><td><code>news/pohon-kelapa.jpg</code></td><td class="num">577 KB</td><td class="num">152 KB (1200w)</td></tr>
+<tr><td><code>programs/poster.jpg</code></td><td class="num">303 KB</td><td class="num">85 KB</td></tr>
+<tr><td><code>brand/logo.jpg</code> → 256px</td><td class="num">115 KB</td><td class="num">9 KB</td></tr>
+<tr><td><code>brand/ornament.png</code></td><td class="num">55 KB</td><td class="num">2 KB</td></tr>
+</tbody></table></div>
+
+<h3>Implementation steps (for the build phase)</h3>
+<ol>
+  <li><strong>Prefer the original assets.</strong> Use the files already in <code>public/images</code> as the source. Move the full-size originals out of the project folder (for example to <code>D:\AAA\akcsingaraja-originals\</code>) so they never ship. Don't keep both a JPG and a WebP of the same image in <code>public/</code>.</li>
+  <li><strong>Delete</strong> the 6 unused files and one of the two Dharma collages.</li>
+  <li><strong>Resize and convert locally, once</strong>, using <code>sharp</code>, which is already in <code>node_modules</code>. A one-off script outputs WebP at q≈72 with these long edges: gallery and news 1280; hero building 1600 if a larger original exists, otherwise its native 940; founder and welcome at native size; program thumbnails 800; logo 192–256; ornament native or SVG. Strip metadata.</li>
+  <li><strong>Update references</strong> from <code>.jpg</code>/<code>.png</code> to <code>.webp</code> in <code>site.ts</code> and the components.</li>
+  <li><strong>Change the config</strong> as shown in section 9. Because <code>unoptimized</code> serves files as they are (confirmed in <code>node_modules/next/dist/docs/01-app/03-api-reference/02-components/image.md:392-416</code>), <code>next/image</code> no longer generates a <code>srcset</code>. Step 3 is what keeps the page light.</li>
+  <li><strong>Keep responsive presentation:</strong>
+    <ul class="tight">
+      <li>Keep <code>fill</code> with <code>sizes</code>, or explicit <code>width</code>/<code>height</code>, and CSS <code>aspect-ratio</code> on every image so the layout doesn't shift while images load.</li>
+      <li>For the two or three largest images (hero building, the large gallery tile), export a 640w and a 1280w version and serve them with <code>getImageProps()</code> inside a <code>&lt;picture&gt;</code> with a <code>media</code> query, so phones download the small one. This doesn't use the Vercel optimiser.</li>
+    </ul>
+  </li>
+  <li><strong>Loading:</strong> set <code>preload</code> only on the hero building image (the largest element on screen). Every other image keeps the default lazy loading. Remove <code>preload</code> from the footer logo (B6). Replace the 115 KB CSS watermark (E3).</li>
+  <li><strong>Fonts:</strong> convert Aniron to WOFF2 (roughly 50% smaller), or replace it (blocker 1). Load only Merriweather italic 400 and Montserrat 400/500/600.</li>
+  <li><strong>Third-party:</strong> use <code>maxresdefault</code> YouTube posters loaded directly from <code>i.ytimg.com</code> (no quota with <code>unoptimized</code>); the player already loads only on click. Consider a static map image instead of the Maps iframe (K3).</li>
+  <li><strong>Verify</strong> with <code>next build</code>, then check that the home page's first-load image bytes are under about 500 KB at 390px and 900 KB at 1440px, and that Lighthouse reports no "properly size images" warnings.</li>
+</ol>
+
+<h2 id="config">9. Next.js config change (planned, not applied)</h2>
+<p>Merge into the existing <code>next.config.ts</code>; don't replace it. <code>cacheComponents</code>, <code>partialPrefetching</code>, <code>turbopack</code> and the YouTube <code>remotePatterns</code> all stay. <code>qualities</code> has no effect once <code>unoptimized</code> is on and can go.</p>
+<pre>  images: {
+-   qualities: [75, 85],
++   // Serve pre-resized WebP files from /public as-is; no Vercel Image Optimization quota
++   unoptimized: true,
+    remotePatterns: [{ protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**" }],
+  },</pre>
+<p>Order matters: make this change only after step 3, so visitors never get the 500–975 KB originals.</p>
+
+<p class="foot">Screenshots and measurements came from the local dev server (<code>next dev</code> on port 3311) on 27 Oct 2026. The production build on port 3210 was older than the latest source edits and wasn't used. Contrast ratios follow WCAG 2.2 relative luminance. WebP sizes come from actual encodes with Pillow at quality 72, method 6.</p>
+</div>
+<script>
+(function(){
+  var btns=document.querySelectorAll('.filters button');
+  btns.forEach(function(b){b.addEventListener('click',function(){
+    var f=b.getAttribute('data-f');
+    btns.forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+    document.querySelectorAll('tr[data-s]').forEach(function(r){r.hidden=!(f==='all'||r.getAttribute('data-s')===f);});
+  });});
+  var root=document.documentElement,t=document.getElementById('theme');
+  try{var s=localStorage.getItem('audit-theme');if(s)root.setAttribute('data-theme',s);}catch(e){}
+  t.addEventListener('click',function(){
+    var dark=root.getAttribute('data-theme')==='dark'||(!root.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);
+    var next=dark?'light':'dark';root.setAttribute('data-theme',next);
+    try{localStorage.setItem('audit-theme',next);}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
